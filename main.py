@@ -183,6 +183,7 @@ class CogitoPlugin(Star):
         self.store: Store | None = None
         self.hub: Hub | None = None
         self.problem = "插件还在启动"
+        self.reminders: list[str] = []  # risky choices the admin made, shown by /mc status; never a refusal
         self.status: dict[str, dict] = {}  # latest status event per instance
         self.notes: dict[str, deque] = defaultdict(lambda: deque(maxlen=12))  # per session
         self.retry_at: dict[str, float] = {}
@@ -199,10 +200,16 @@ class CogitoPlugin(Star):
             self.config["token"] = token
             self.config.save_config()
             logger.info("cogito: generated a link token; copy it from the plugin settings into Cogito's link settings")
-        if len(token) < 16 or not all(0x21 <= ord(c) <= 0x7E for c in token):
-            self.problem = "令牌至少要 16 个可见 ASCII 字符，不能有空格或全角字符"
-            logger.error("cogito: the link token must be at least 16 visible ASCII characters")
+        if not all(0x21 <= ord(c) <= 0x7E for c in token):
+            # A technical limit, not a policy: the token travels in an HTTP header, and Cogito sends no other characters.
+            self.problem = "令牌里有空格、全角字符或看不见的字符。令牌要放进 HTTP 请求头，只能用可见的 ASCII 字符，Cogito 也只发得出这些"
+            logger.error(
+                "cogito: the link token may only hold visible ASCII characters, as it travels in an HTTP header"
+            )
             return
+        if len(token) < 16:
+            self.reminders.append("令牌不到 16 个字符，比较容易被猜到；换个长一点的更安全。")
+            logger.warning("cogito: the link token is shorter than 16 characters, which is easier to guess")
         tls = None
         cert, key = str(self.config.get("tls_cert") or "").strip(), str(self.config.get("tls_key") or "").strip()
         if cert or key:
@@ -210,7 +217,7 @@ class CogitoPlugin(Star):
                 tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
                 tls.load_cert_chain(cert, key)
             except (OSError, ssl.SSLError) as exc:
-                self.problem = f"TLS 证书读不出来：{exc}"
+                self.problem = f"TLS 证书读不出来：{exc}。检查两个文件的路径；不想用 TLS 时清空这两项，就改用 ws://"
                 logger.error("cogito: cannot load the TLS certificate: %s", exc)
                 return
         hub = Hub(
@@ -239,6 +246,14 @@ class CogitoPlugin(Star):
                 await asyncio.sleep(1)
         self.hub = hub
         logger.info("cogito: link server listening on %s", self._url())
+        if tls is None and self._host() not in ("127.0.0.1", "localhost", "::1"):
+            self.reminders.append(
+                "链路监听着别的电脑也能连的地址，但没有配置 TLS：游戏从别的电脑连过来时是明文的 ws://，令牌和消息不加密。"
+                "需要时可以配置 TLS 证书（wss://），或者走 Tailscale 这样的私有网络。"
+            )
+            logger.warning(
+                "cogito: listening beyond this computer without TLS: games elsewhere connect over plain ws://"
+            )
 
     async def terminate(self):
         if self.waker is not None:
@@ -268,7 +283,15 @@ class CogitoPlugin(Star):
 
     # ---------------------------------------------------------------- sessions
     def _allowed(self, umo: str) -> bool:
-        return umo in (self.config.get("sessions") or [])
+        """Whether the whitelist lets this session in: an exact UMO, "*" for every session, or a prefix ending in "*".
+
+        A prefix covers a whole group when AstrBot isolates each member's session, e.g. "aiocqhttp:GroupMessage:123*".
+        """
+        for entry in self.config.get("sessions") or []:
+            entry = str(entry).strip()
+            if entry == umo or (entry.endswith("*") and umo.startswith(entry[:-1])):
+                return True
+        return False
 
     def _kinds(self, key: str) -> set[str]:
         return set(self.config.get(key) or [])
@@ -617,7 +640,7 @@ class CogitoPlugin(Star):
         Args:
             text(string): 目标，一句话说清楚要做什么，1 到 2000 字
             horizon(string): short（默认，一次能做完的事）或 long（要很久的长期目标，比如“建一座城堡”）
-            mode(string): queue（默认，排在已有目标后面）或 interrupt（马上做，做完回到原来的目标；玩家自己的目标在做或在等时会被拒绝，这时改用 queue）
+            mode(string): queue（默认，排在已有目标后面）、interrupt（马上做，做完回到原来的目标）或 replace（取消所有不是玩家自己下的目标，只做这一个；只在用户明确要求替换掉其他目标时用）。玩家自己的目标在做或在等时，interrupt 和 replace 会被拒绝（person_goal），这时改用 queue
         """
         iid, err = self._target(event)
         if err:
@@ -634,7 +657,7 @@ class CogitoPlugin(Star):
             "text": text,
             "ref": ref,
             "horizon": horizon if horizon in ("short", "long") else "short",
-            "mode": mode if mode in ("queue", "interrupt") else "queue",
+            "mode": mode if mode in ("queue", "interrupt", "replace") else "queue",
         }
         result, err = await self._call(iid, "set_goal", args, 15000)
         if err:
@@ -788,6 +811,7 @@ class CogitoPlugin(Star):
             yield event.plain_result(f"这个会话不在 Cogito 插件的会话白名单里。管理员可以在插件配置里加上：\n{umo}")
             return
         lines = [f"Cogito 链路：{'监听 ' + self._url() if self.hub else '没有启动（' + self.problem + '）'}"]
+        lines += [f"提醒：{r}" for r in self.reminders]
         iid = self.store.binding(umo)
         if iid is None:
             lines.append("这个会话没有接游戏。用 /mc connect 接上。")
