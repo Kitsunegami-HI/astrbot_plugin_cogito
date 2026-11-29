@@ -4,7 +4,7 @@
     "description": "会话白名单",
     "default": [],
     "_special": "umo",
-    "hint": "只有这些会话能接 Minecraft、使用 mc_* 工具和 /mc 指令。不知道会话标识时，在那个会话里发 /mc status，插件会把它告诉你。",
+    "hint": "只有这些会话能接 Minecraft、使用 mc_* 工具和 /mc 指令。不知道会话标识时，在那个会话里发 /mc status，插件会把它告诉你。填 * 表示所有会话；以 * 结尾表示这个前缀开头的所有会话，例如 aiocqhttp:GroupMessage:123456* 是整个群（群里开了会话隔离时也适用）。",
     "obvious_hint": true
   },
   "token": {
@@ -12,13 +12,13 @@
     "description": "链路令牌",
     "default": "",
     "secret": true,
-    "hint": "和游戏里 Cogito 链路设置（F9）填的令牌一样。留空时插件会生成一个并保存在这里。至少 16 个可见 ASCII 字符，不能有空格或全角字符。"
+    "hint": "和游戏里 Cogito 链路设置（F9）填的令牌一样。留空时插件会生成一个并保存在这里。建议 16 个字符以上；只能用可见的 ASCII 字符，不能有空格或全角字符，因为它要放进 HTTP 请求头。"
   },
   "host": {
     "type": "string",
     "description": "监听地址",
     "default": "127.0.0.1",
-    "hint": "游戏和 AstrBot 在同一台电脑上时用 127.0.0.1。别的电脑要连过来时改成 0.0.0.0：局域网里要在游戏的链路设置里打开“允许明文局域网”，其余情况要配置下面的 TLS 证书（wss://）。"
+    "hint": "游戏和 AstrBot 在同一台电脑上时用 127.0.0.1。别的电脑要连过来时改成 0.0.0.0，游戏里直接填 ws:// 地址就能连，只是不加密；想加密可以配置下面的 TLS 证书（wss://），或者走 Tailscale 这样的私有网络。"
   },
   "port": {
     "type": "int",
@@ -34,17 +34,69 @@
   "wake_events": {
     "type": "list",
     "description": "唤醒 AI 的事件",
-    "default": ["goal_end", "death"],
-    "options": ["goal_end", "death", "control", "world", "goal_start", "step_end", "chat", "guard", "damage", "gap"],
-    "labels": ["目标结束", "死亡", "控制权变化", "进入或离开世界", "目标开始", "每一步结束", "游戏聊天（要在游戏里打开“分享聊天”）", "Cogito 拦下危险操作", "受伤", "游戏事件丢失"],
+    "default": [
+      "goal_end",
+      "death"
+    ],
+    "options": [
+      "goal_end",
+      "death",
+      "control",
+      "world",
+      "goal_start",
+      "step_end",
+      "chat",
+      "guard",
+      "damage",
+      "gap"
+    ],
+    "labels": [
+      "目标结束",
+      "死亡",
+      "控制权变化",
+      "进入或离开世界",
+      "目标开始",
+      "每一步结束",
+      "游戏聊天（要在游戏里打开“分享聊天”）",
+      "Cogito 拦下危险操作",
+      "受伤",
+      "游戏事件丢失"
+    ],
     "hint": "这些事件会作为一条用户消息发到会话里，让 AI 回应。间隔很近的几条会合并成一条。"
   },
   "note_events": {
     "type": "list",
     "description": "只记下、不唤醒的事件",
-    "default": ["goal_start", "control", "world", "step_end", "chat", "guard"],
-    "options": ["goal_start", "goal_state", "plan", "step_end", "control", "world", "chat", "guard", "damage"],
-    "labels": ["目标开始", "目标状态变化", "目标的计划", "每一步结束", "控制权变化", "进入或离开世界", "游戏聊天", "Cogito 拦下危险操作", "受伤"],
+    "default": [
+      "goal_start",
+      "control",
+      "world",
+      "step_end",
+      "chat",
+      "guard"
+    ],
+    "options": [
+      "goal_start",
+      "goal_state",
+      "plan",
+      "step_end",
+      "control",
+      "world",
+      "chat",
+      "guard",
+      "damage"
+    ],
+    "labels": [
+      "目标开始",
+      "目标状态变化",
+      "目标的计划",
+      "每一步结束",
+      "控制权变化",
+      "进入或离开世界",
+      "游戏聊天",
+      "Cogito 拦下危险操作",
+      "受伤"
+    ],
     "hint": "这些事件不会唤醒 AI，而是附在下一次唤醒的消息后面（每个会话最多记最近 12 条）。"
   },
   "batch_seconds": {
