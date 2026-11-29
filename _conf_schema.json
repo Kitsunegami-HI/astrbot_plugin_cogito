@@ -1,0 +1,79 @@
+{
+  "sessions": {
+    "type": "list",
+    "description": "会话白名单",
+    "default": [],
+    "_special": "umo",
+    "hint": "只有这些会话能接 Minecraft、使用 mc_* 工具和 /mc 指令。不知道会话标识时，在那个会话里发 /mc status，插件会把它告诉你。",
+    "obvious_hint": true
+  },
+  "token": {
+    "type": "string",
+    "description": "链路令牌",
+    "default": "",
+    "secret": true,
+    "hint": "和游戏里 Cogito 链路设置（F9）填的令牌一样。留空时插件会生成一个并保存在这里。至少 16 个可见 ASCII 字符，不能有空格或全角字符。"
+  },
+  "host": {
+    "type": "string",
+    "description": "监听地址",
+    "default": "127.0.0.1",
+    "hint": "游戏和 AstrBot 在同一台电脑上时用 127.0.0.1。别的电脑要连过来时改成 0.0.0.0：局域网里要在游戏的链路设置里打开“允许明文局域网”，其余情况要配置下面的 TLS 证书（wss://）。"
+  },
+  "port": {
+    "type": "int",
+    "description": "端口",
+    "default": 6230
+  },
+  "path": {
+    "type": "string",
+    "description": "路径",
+    "default": "/cogito",
+    "hint": "游戏里填的地址是 ws://<地址>:<端口><路径>，例如 ws://127.0.0.1:6230/cogito。"
+  },
+  "wake_events": {
+    "type": "list",
+    "description": "唤醒 AI 的事件",
+    "default": ["goal_end", "death"],
+    "options": ["goal_end", "death", "control", "world", "goal_start", "step_end", "chat", "guard", "damage", "gap"],
+    "labels": ["目标结束", "死亡", "控制权变化", "进入或离开世界", "目标开始", "每一步结束", "游戏聊天（要在游戏里打开“分享聊天”）", "Cogito 拦下危险操作", "受伤", "游戏事件丢失"],
+    "hint": "这些事件会作为一条用户消息发到会话里，让 AI 回应。间隔很近的几条会合并成一条。"
+  },
+  "note_events": {
+    "type": "list",
+    "description": "只记下、不唤醒的事件",
+    "default": ["goal_start", "control", "world", "step_end", "chat", "guard"],
+    "options": ["goal_start", "goal_state", "plan", "step_end", "control", "world", "chat", "guard", "damage"],
+    "labels": ["目标开始", "目标状态变化", "目标的计划", "每一步结束", "控制权变化", "进入或离开世界", "游戏聊天", "Cogito 拦下危险操作", "受伤"],
+    "hint": "这些事件不会唤醒 AI，而是附在下一次唤醒的消息后面（每个会话最多记最近 12 条）。"
+  },
+  "batch_seconds": {
+    "type": "float",
+    "description": "合并间隔（秒）",
+    "default": 3,
+    "hint": "第一条唤醒事件到达后，再等这么久，把这段时间里到达的事件合成一条消息。"
+  },
+  "status_in_prompt": {
+    "type": "bool",
+    "description": "把游戏状态告诉 AI",
+    "default": true,
+    "hint": "接着游戏的会话里，每次请求模型时附上一小段游戏的当前状态（只用于这一轮，不写进历史）。"
+  },
+  "instances": {
+    "type": "list",
+    "description": "允许连接的游戏实例",
+    "default": [],
+    "hint": "形如 ci-xxxxxxxxxx，在游戏的链路设置界面底部能看到。留空表示令牌对的都允许。"
+  },
+  "tls_cert": {
+    "type": "string",
+    "description": "TLS 证书文件（PEM）",
+    "default": "",
+    "hint": "可留空。填了证书和私钥就改用 wss://；自签证书要把指纹填进游戏的链路设置。"
+  },
+  "tls_key": {
+    "type": "string",
+    "description": "TLS 私钥文件（PEM）",
+    "default": ""
+  }
+}
