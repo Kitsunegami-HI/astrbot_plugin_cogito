@@ -4,5 +4,5 @@ author: MagicFoxDemon
 desc: 把 Cogito（在真实 Minecraft 客户端里玩游戏的 AI 玩家）接到 AstrBot：在聊天里让 AI 去游戏里做事，游戏里的事件会主动唤醒会话里的 AI。
 short_desc: 在聊天里指挥 Minecraft 里的 AI 玩家
 version: 0.1.0
-astrbot_version: ">=4.29.4"
+astrbot_version: ">=4.30.0a1"
 repo: https://github.com/Kitsunegami-HI/astrbot_plugin_cogito
