@@ -40,7 +40,12 @@ CREATE TABLE IF NOT EXISTS goals (
     PRIMARY KEY (iid, ref));
 CREATE TABLE IF NOT EXISTS bindings (umo TEXT PRIMARY KEY, iid TEXT NOT NULL, at REAL);
 CREATE TABLE IF NOT EXISTS wakes (id INTEGER PRIMARY KEY AUTOINCREMENT, umo TEXT, iid TEXT, at REAL, text TEXT);
+CREATE TABLE IF NOT EXISTS focus (
+    umo TEXT PRIMARY KEY, iid TEXT, objective TEXT, note TEXT, paused TEXT, started REAL, run_since REAL,
+    turns INTEGER NOT NULL DEFAULT 0, run_turns INTEGER NOT NULL DEFAULT 0, spent REAL NOT NULL DEFAULT 0,
+    run_spent REAL NOT NULL DEFAULT 0, fails INTEGER NOT NULL DEFAULT 0, nudged INTEGER NOT NULL DEFAULT 0);
 """
+FOCUS_FIELDS = {"objective", "note", "paused", "run_since", "turns", "run_turns", "spent", "run_spent", "fails", "nudged"}
 
 # A binding to this pseudo instance waits for the next instance that connects.
 ANY_INSTANCE = "*"
@@ -234,6 +239,33 @@ class Store:
 
     def drop_wakes(self, ids: list[int]) -> None:
         self.db.executemany("DELETE FROM wakes WHERE id = ?", [(i,) for i in ids])
+
+    # Focus mode: a session whose AI keeps playing on its own, one row per session.
+    def focus(self, umo: str) -> sqlite3.Row | None:
+        return self._one("SELECT * FROM focus WHERE umo = ?", umo)
+
+    def start_focus(self, umo: str, iid: str, objective: str) -> None:
+        """A new focus run; a session already in focus mode keeps its totals and gets the new objective."""
+        now = time.time()
+        self.db.execute(
+            "INSERT INTO focus (umo, iid, objective, started, run_since) VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT (umo) DO UPDATE SET iid = excluded.iid, objective = excluded.objective, paused = NULL, "
+            "run_since = excluded.run_since, run_turns = 0, run_spent = 0, fails = 0, nudged = 0",
+            (umo, iid, objective, now, now),
+        )
+
+    def update_focus(self, umo: str, **fields: Any) -> None:
+        bad = set(fields) - FOCUS_FIELDS
+        if bad:
+            raise ValueError(f"unknown focus fields: {bad}")
+        if fields:
+            sets = ", ".join(f"{k} = ?" for k in fields)
+            self.db.execute(f"UPDATE focus SET {sets} WHERE umo = ?", (*fields.values(), umo))
+
+    def end_focus(self, umo: str) -> sqlite3.Row | None:
+        row = self.focus(umo)
+        self.db.execute("DELETE FROM focus WHERE umo = ?", (umo,))
+        return row
 
 
 class Conn:
