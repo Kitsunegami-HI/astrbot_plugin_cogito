@@ -111,6 +111,62 @@
     "default": true,
     "hint": "接着游戏的会话里，每次请求模型时附上一小段游戏的当前状态（只用于这一轮，不写进历史）。"
   },
+  "focus_wake_events": {
+    "type": "list",
+    "description": "专注模式下唤醒 AI 的事件",
+    "default": [
+      "goal_end",
+      "death",
+      "guard"
+    ],
+    "options": [
+      "goal_end",
+      "death",
+      "guard",
+      "chat",
+      "world",
+      "goal_start",
+      "step_end",
+      "damage",
+      "gap"
+    ],
+    "labels": [
+      "目标结束",
+      "死亡",
+      "Cogito 拦下危险操作",
+      "游戏聊天（要在游戏里打开“分享聊天”）",
+      "进入或离开世界",
+      "目标开始",
+      "每一步结束",
+      "受伤",
+      "游戏事件丢失"
+    ],
+    "hint": "专注模式里 AI 自己接着玩：这些事件会唤醒它决定下一步，那一轮它的回复只作为笔记，不发到聊天里。控制权变化由插件自己处理：玩家按 F8 拿回控制权时暂停唤醒，交回后继续。没选的事件按上面“只记下、不唤醒的事件”处理。"
+  },
+  "focus_max_turns": {
+    "type": "int",
+    "description": "专注模式最多唤醒轮数",
+    "default": 100,
+    "hint": "一次专注模式里最多唤醒 AI 多少轮，到了就暂停并告诉用户，/mc focus resume 可以继续。0 表示不限。"
+  },
+  "focus_max_hours": {
+    "type": "float",
+    "description": "专注模式最长时间（小时）",
+    "default": 0,
+    "hint": "一次专注模式最多玩多久，到了就暂停并告诉用户。0 表示不限。"
+  },
+  "focus_max_usd": {
+    "type": "float",
+    "description": "专注模式 Cogito 花费上限（美元）",
+    "default": 0,
+    "hint": "按游戏里 Cogito 报告的花费累计（不含 AstrBot 这边模型的花费），到了就暂停并告诉用户。0 表示不限。"
+  },
+  "focus_fail_limit": {
+    "type": "int",
+    "description": "连续失败几个目标后暂停专注模式",
+    "default": 5,
+    "hint": "连续 3 个目标没做成时会先提醒 AI 换个做法；到这个数时暂停专注模式并告诉用户。0 表示只提醒、不暂停。"
+  },
   "instances": {
     "type": "list",
     "description": "允许连接的游戏实例",
