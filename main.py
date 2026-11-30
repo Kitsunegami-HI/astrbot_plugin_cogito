@@ -22,15 +22,14 @@ from typing import Any
 import mcp.types
 
 from astrbot.api import AstrBotConfig, logger
-from astrbot.api.agents import TextPart
 from astrbot.api.event import AstrMessageEvent, MessageChain, filter
 from astrbot.api.provider import ProviderRequest
 from astrbot.api.star import Context, Star, StarTools
-from astrbot.core.agent_wakeup import wake_main_agent
-from astrbot.core.platform.agent_wakeup_event import AgentWakeupEvent
+from astrbot.core.agent.message import TextPart
 from astrbot.core.star.filter.command import GreedyStr
 
 from .link import ANY_INSTANCE, CallFailed, Conn, Hub, Store, dig, payload
+from .wakeup import CogitoWakeEvent, wake_main_agent
 
 PLUGIN = "astrbot_plugin_cogito"
 VERSION = "0.1.1"
@@ -707,7 +706,7 @@ class CogitoPlugin(Star):
         parts = [self._status_line(bound)] if self.config.get("status_in_prompt", True) else []
         focus = self._focused(umo)
         if focus is not None:
-            wake_turn = isinstance(event, AgentWakeupEvent) and event.source_id == PLUGIN
+            wake_turn = isinstance(event, CogitoWakeEvent)
             if wake_turn and not event.get_extra("cogito_focus_turn"):
                 event.set_extra("cogito_focus_turn", True)
                 self._quiet_tool_status(event)

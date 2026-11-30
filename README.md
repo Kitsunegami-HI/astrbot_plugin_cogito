@@ -9,7 +9,8 @@
 
 ## 要求
 
-- AstrBot 4.30.0 或更新（用到 `astrbot.core.agent_wakeup.wake_main_agent`）。
+- AstrBot 4.29.4（4.29 系列，桌面版的稳定版就是这个版本）。这是 `astrbot-4.29` 分支：4.29 没有 `wake_main_agent`，插件在 `wakeup.py` 里自己把唤醒消息放进消息队列。AstrBot 4.30 及以后请用 `main` 分支。
+  - 从仓库地址安装会装到 `main` 分支。要装这个分支，在 GitHub 上切到 `astrbot-4.29` 分支下载 ZIP，在 WebUI 里上传，或者解压到 `data/plugins/astrbot_plugin_cogito`。
 - 带链路功能的 Cogito（0.3.0 起）。
 - 所在平台要支持主动发消息（`qq_official` 不支持，见“排错”）。
 
