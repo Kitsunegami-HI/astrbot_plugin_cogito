@@ -1,8 +1,8 @@
 name: astrbot_plugin_cogito
-display_name: Cogito（Minecraft AI 玩家）
+display_name: Cogito · 我思故游（Minecraft 具身 AI）
 author: MagicFoxDemon
-desc: 把 Cogito（在真实 Minecraft 客户端里玩游戏的 AI 玩家）接到 AstrBot：在聊天里让 AI 去游戏里做事，游戏里的事件会主动唤醒会话里的 AI。
-short_desc: 在聊天里指挥 Minecraft 里的 AI 玩家
+desc: 化意「我思，故我在」（Cogito, ergo sum）为「我思，故我游」（Cogito, ergo ludo）。将 Cogito（在真实 Minecraft 客户端中拥有视觉、规划、技能与反应层的 AI 玩家）接入 AstrBot：让聊天中的心智获得方块世界的具身，既可随对话差遣，也能进入专注模式独自漫游，世界里的变故会主动唤醒会话中的它。
+short_desc: 我思，故我游——将 AstrBot 里的 AI 具身接入真实 Minecraft 客户端
 version: 0.1.1
 astrbot_version: ">=4.29.4,<4.30"
 repo: https://github.com/Kitsunegami-HI/astrbot_plugin_cogito
