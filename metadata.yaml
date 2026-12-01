@@ -3,6 +3,6 @@ display_name: Cogito · 我思故游（Minecraft 具身 AI）
 author: MagicFoxDemon
 desc: 化意「我思，故我在」（Cogito, ergo sum）为「我思，故我游」（Cogito, ergo ludo）。将 Cogito（在真实 Minecraft 客户端中拥有视觉、规划、技能与反应层的 AI 玩家）接入 AstrBot：让聊天中的心智获得方块世界的具身，既可随对话差遣，也能进入专注模式独自漫游，世界里的变故会主动唤醒会话中的它。
 short_desc: 我思，故我游——将 AstrBot 里的 AI 具身接入真实 Minecraft 客户端
-version: 0.1.1
+version: 0.1.2
 astrbot_version: ">=4.30.0a1"
 repo: https://github.com/Kitsunegami-HI/astrbot_plugin_cogito
