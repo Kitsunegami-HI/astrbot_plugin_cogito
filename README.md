@@ -7,7 +7,7 @@
 <p><strong>astrbot_plugin_cogito</strong> · AstrBot × Cogito 神经链路插件<br/>当聊天窗口里的心智，在真实的 Minecraft 世界中睁开双眼。</p>
 
 ![AstrBot](https://img.shields.io/badge/AstrBot-%3E%3D4.30-6366F1?style=flat-square)
-![Cogito](https://img.shields.io/badge/Cogito-%3E%3D0.3.0-10B981?style=flat-square)
+[![Cogito](https://img.shields.io/badge/Cogito-%3E%3D0.3.0-10B981?style=flat-square)](https://github.com/Kitsunegami-HI/Cogito/releases)
 ![Protocol](https://img.shields.io/badge/Protocol-Link%20v1-0EA5E9?style=flat-square)
 ![Version](https://img.shields.io/badge/Version-0.1.1-475569?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)
@@ -50,7 +50,7 @@ flowchart LR
 > [!NOTE]
 > 如果你使用的是 **AstrBot 4.29.4**（桌面版稳定版即为此系列），请切换至 [`astrbot-4.29`](https://github.com/Kitsunegami-HI/astrbot_plugin_cogito/tree/astrbot-4.29) 分支，下载该分支 ZIP 后在 WebUI 上传或解压至 `data/plugins/astrbot_plugin_cogito`。
 
-- **Cogito 0.3.0 或更新**（带链路功能）。
+- **Cogito 0.3.0 或更新**（带链路功能，前往 [Cogito Releases](https://github.com/Kitsunegami-HI/Cogito/releases) 下载客户端模组）。
 - **平台支持**：所在平台要支持主动发消息（`qq_official` 不支持，见[排错](#排错)）。
 
 ## 快速开始
@@ -217,7 +217,7 @@ openssl x509 -in cert.pem -noout -fingerprint -sha256
 
 ## 相关项目与许可
 
-- [Cogito](https://github.com/Kitsunegami-HI/Cogito) — 在真实 Minecraft 客户端中玩游戏的 AI 玩家
+- [Cogito](https://github.com/Kitsunegami-HI/Cogito)（[Releases 下载](https://github.com/Kitsunegami-HI/Cogito/releases)）— 在真实 Minecraft 客户端中玩游戏的 AI 玩家
 - [Logos](https://github.com/MagicFoxDemon/MinecraftLogosMod) — 与 Cogito 成对的编程法术模组
 - [AstrBot](https://github.com/AstrBotDevs/AstrBot) — 多平台 LLM 聊天机器人与开发框架
 
