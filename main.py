@@ -10,13 +10,16 @@ plugins (memory and the like) treat them like any other message.
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import hashlib
+import importlib
 import json
 import secrets
 import ssl
 import time
 from collections import defaultdict, deque
+from pathlib import Path
 from typing import Any
 
 import mcp.types
@@ -45,6 +48,8 @@ TOOL_NAMES = (
     "mc_inspect",
     "mc_screenshot",
     "mc_notify",
+    "mc_put_blueprint",
+    "mc_blueprint",
     "mc_focus_start",
     "mc_focus_end",
     "mc_tell_user",
@@ -57,6 +62,9 @@ SUCCEEDED = {"done", "achieved"}
 FAIL_WARN = 3  # consecutive failures after which focus mode reminds the AI to change course
 NOTE_MAX = 800  # characters of the AI's latest focus note kept for the next turn
 QUIET_TYPES = {"tool_call", "tool_call_result", "agent_stats", "reasoning"}  # side messages a focus wake turn drops
+BLUEPRINT_FORMATS = {".nbt": "nbt", ".litematic": "litematic", ".schem": "schem", ".schematic": "schematic", ".txt": "txt"}
+BLUEPRINT_MAX = 3_000_000  # bytes Cogito's put_blueprint takes, so that the base64 fits its 4 MiB message limit
+BLUEPRINT_QUERIES = {"list": "list_blueprints", "info": "blueprint_info", "site": "find_build_site", "status": "build_status"}
 
 STATUS_ZH = {
     "achieved": "开始时就已经达成",
@@ -801,6 +809,8 @@ class CogitoPlugin(Star):
                 hint = "游戏没有及时回应。下达、修改、取消目标的调用可能已经生效：先用 mc_status 或 mc_get_goal 确认，不要直接重试。"
             if exc.kind == "offline":
                 hint = "请用户打开 Minecraft；Cogito 会自动重连。"
+            if exc.code == -32602:
+                hint = "游戏不认识这个调用：Cogito 版本可能太旧，请用户更新 Cogito。"
             return None, error(exc.kind or "call_failed", str(exc), hint)
 
     def _shape(self, result: dict, extra: dict | None = None) -> str:
@@ -809,6 +819,60 @@ class CogitoPlugin(Star):
         if result.get("isError") is True:
             return answer({"ok": False, **(body if isinstance(body, dict) else {"message": body})})
         return answer({"ok": True, **(body if isinstance(body, dict) else {"result": body}), **(extra or {})})
+
+    async def _blueprint_file(self, umo: str, file: str) -> tuple[bytes | None, str | None]:
+        """The bytes of a blueprint file the AI made, or an error answer.
+
+        With AstrBot's sandbox runtime the file is inside the session's sandbox and is downloaded
+        from there. Otherwise it is read from this computer, but only inside the session's
+        workspace or a folder the admin listed: the AI must not be able to send any file it likes.
+        """
+        try:
+            config = self.context.get_config(umo=umo)
+        except TypeError:
+            config = self.context.get_config()
+        runtime = (config.get("provider_settings") or {}).get("computer_use_runtime", "none")
+        if runtime == "sandbox":
+            get_booter = None
+            for module in ("astrbot.core.astr_agent_runtime.computer.computer_client", "astrbot.core.computer.computer_client"):
+                with contextlib.suppress(ImportError):
+                    get_booter = importlib.import_module(module).get_booter
+                    break
+            if get_booter is None:
+                return None, error("no_sandbox", "这个版本的 AstrBot 找不到沙箱，取不出文件。")
+            local = Path(StarTools.get_data_dir(PLUGIN)) / "incoming" / f"{secrets.token_hex(8)}{Path(file).suffix}"
+            try:
+                booter = await get_booter(self.context, umo)
+                await booter.download_file(file, str(local))
+                if local.stat().st_size > BLUEPRINT_MAX:
+                    return None, error("too_big", f"文件超过 {BLUEPRINT_MAX:,} 字节。", "把建筑拆成几份蓝图，共用一个原点，分几次建。")
+                return local.read_bytes(), None
+            except Exception as exc:
+                return None, error(
+                    "file_unreadable",
+                    f"没能从沙箱里取出 {file}：{exc}",
+                    "给沙箱里文件的路径，相对于沙箱的工作目录，例如 out/palace.nbt。",
+                )
+            finally:
+                with contextlib.suppress(OSError):
+                    local.unlink()
+        from astrbot.core.workspace import resolve_workspace_root_for_umo
+
+        workspace = (await resolve_workspace_root_for_umo(umo)).resolve()
+        path = Path(file).expanduser()
+        path = (path if path.is_absolute() else workspace / path).resolve()
+        roots = [workspace] + [Path(str(d)).expanduser().resolve() for d in self.config.get("blueprint_dirs") or [] if str(d).strip()]
+        if not any(path == root or path.is_relative_to(root) for root in roots):
+            return None, error(
+                "outside_workspace",
+                f"只能发这个会话工作区（{workspace}）里的文件，或者插件配置「蓝图文件夹」里列出的文件夹。",
+                "把蓝图生成到工作区里，再给它的路径。",
+            )
+        if not path.is_file():
+            return None, error("file_not_found", f"找不到文件 {path}。")
+        if path.stat().st_size > BLUEPRINT_MAX:
+            return None, error("too_big", f"文件超过 {BLUEPRINT_MAX:,} 字节。", "把建筑拆成几份蓝图，共用一个原点，分几次建。")
+        return path.read_bytes(), None
 
     # ---------------------------------------------------------------- LLM tools
     @filter.llm_tool(name="mc_connect")
@@ -1017,6 +1081,91 @@ class CogitoPlugin(Star):
         except CallFailed as exc:
             return error(exc.kind or "call_failed", str(exc))
         return answer({"ok": True})
+
+    @filter.llm_tool(name="mc_put_blueprint")
+    async def tool_put_blueprint(self, event: AstrMessageEvent, file: str, name: str = "", overwrite: bool = False):
+        """把你生成的蓝图文件交给 Minecraft，之后就能让游戏里的 AI 照着建。建筑复杂到用文字说不清（比如一座宫殿）时，先用建筑蓝图 skill 生成文件，再用它交过去。
+        生成时：按 mc_status 里的 minecraft 版本选版本和方块名；优先用 .nbt（游戏自己读，最可靠），.litematic 要和游戏版本对得上；只用游戏里有的方块。单个文件最多 3,000,000 字节，大建筑拆成几份蓝图（地基、主体、装饰），共用一个原点。
+        交过去以后：结果里有 unknown_blocks 时，那些方块游戏里没有，换掉重新生成，再用 overwrite 发一次；然后用 mc_blueprint 的 info 看材料和工期，用 site 找地方，最后用 mc_set_goal 下达，写明“按蓝图某某建在 x y z”。
+
+        Args:
+            file(string): 蓝图文件的路径（.nbt、.litematic、.schem、.schematic 或 .txt），用你生成它时的路径，相对路径从你的工作目录算
+            name(string): 可选。蓝图在游戏里的名字，只能用字母、数字、_ 和 -；不填就用文件名
+            overwrite(boolean): 已经有同名蓝图时，为 true 才替换
+        """
+        iid, err = self._target(event)
+        if err:
+            return err
+        conn = self.hub.ready(iid)
+        if "blueprints" not in (conn.info.get("scopes") or []):
+            return error(
+                "not_allowed",
+                "游戏不接受传入蓝图：玩家在链路设置里关了“允许传入蓝图”，或者 Cogito 版本太旧。",
+                "请用户在游戏里按 F9 打开链路设置检查，或者更新 Cogito。",
+            )
+        file = str(file or "").strip().strip('"')
+        fmt = BLUEPRINT_FORMATS.get(Path(file).suffix.lower())
+        if not fmt:
+            return error("bad_argument", "文件要是 .nbt、.litematic、.schem、.schematic 或 .txt。")
+        data, err = await self._blueprint_file(event.unified_msg_origin, file)
+        if err:
+            return err
+        args = {
+            "name": str(name or "").strip() or Path(file).stem,
+            "format": fmt,
+            "data": base64.b64encode(data).decode("ascii"),
+            "overwrite": flag(overwrite),
+        }
+        result, err = await self._call(iid, "put_blueprint", args, 30000)
+        if err:
+            return err
+        body = payload(result)
+        if result.get("isError") is True or not isinstance(body, dict):
+            return self._shape(result)
+        if body.get("unknown_blocks"):
+            hint = "unknown_blocks 里的方块这个游戏没有，建的时候会留空：换成游戏里有的方块重新生成，再用 overwrite 发一次。"
+        else:
+            hint = f"用 mc_blueprint 的 info 看材料和工期，再用 mc_set_goal 下达“按蓝图 {body.get('name')} 建在 x y z”。"
+        return self._shape(result, {"hint": hint})
+
+    @filter.llm_tool(name="mc_blueprint")
+    async def tool_blueprint(
+        self, event: AstrMessageEvent, action: str = "list", name: str = "", at: str = "", rotation: int = 0, radius: int = 24
+    ):
+        """查 Minecraft 里的蓝图。list：游戏能建的蓝图（文件夹里的和内置的）；info：一个蓝图要多少材料、身上有多少、缺什么、能不能弄到、大概建多久、有没有悬空或放不上去的方块，给了 at 时只算那个位置上还没建好的部分（要在世界里，约十秒）；site：玩家附近最平整、最空的一块地，就是建造的原点；status：开工过的蓝图建到了多少、哪里不对。
+
+        Args:
+            action(string): list（默认）、info、site 或 status
+            name(string): 蓝图的名字，info、site、status 要填
+            at(string): 可选，info 用：建造原点“x y z”，例如“120 64 -30”
+            rotation(number): 可选，info 和 site 用：0、90、180 或 270
+            radius(number): 可选，site 用：找多远，默认 24
+        """
+        iid, err = self._target(event)
+        if err:
+            return err
+        action = str(action or "list").strip().lower()
+        tool = BLUEPRINT_QUERIES.get(action)
+        if tool is None:
+            return error("bad_argument", "action 要是 list、info、site 或 status。")
+        args: dict[str, Any] = {}
+        if action != "list":
+            name = str(name or "").strip()
+            if not name:
+                return error("bad_argument", f"{action} 要给蓝图的 name。", "不知道名字就先用 list。")
+            args["name"] = name
+        if action in ("info", "site") and rotation:
+            args["rotation"] = int(rotation)
+        if action == "site" and radius:
+            args["radius"] = int(radius)
+        if action == "info" and str(at or "").strip():
+            try:
+                x, y, z = (int(float(v)) for v in str(at).replace(",", " ").split())
+            except ValueError:
+                return error("bad_argument", "at 要写成三个数“x y z”，例如“120 64 -30”。")
+            args.update({"x": x, "y": y, "z": z})
+        result, err = await self._call(iid, tool, args, 30000)
+        return err or self._shape(result)
 
     @filter.llm_tool(name="mc_focus_start")
     async def tool_focus_start(self, event: AstrMessageEvent, objective: str):
