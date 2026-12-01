@@ -111,6 +111,12 @@
     "default": true,
     "hint": "接着游戏的会话里，每次请求模型时附上一小段游戏的当前状态（只用于这一轮，不写进历史）。"
   },
+  "blueprint_dirs": {
+    "type": "list",
+    "description": "蓝图文件夹",
+    "default": [],
+    "hint": "AI 用 mc_put_blueprint 把蓝图文件交给游戏。AstrBot 用沙箱运行代码时，文件从那个会话的沙箱里取；否则只能取这个会话工作区里的文件，以及这里列出的本机文件夹里的。比如你自己下载的蓝图放在某个文件夹，想让 AI 发给游戏，就把那个文件夹加进来。"
+  },
   "focus_wake_events": {
     "type": "list",
     "description": "专注模式下唤醒 AI 的事件",

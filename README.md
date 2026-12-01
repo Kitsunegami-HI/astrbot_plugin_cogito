@@ -133,6 +133,8 @@ openssl x509 -in cert.pem -noout -fingerprint -sha256
 | `mc_screenshot` | 当前画面（JPEG），可以顺便发到聊天里 |
 | `mc_set_goal` / `mc_amend_goal` / `mc_cancel` / `mc_get_goal` | 下达（排队、插队，或者替换掉其他目标）、追加说明、取消、查询目标 |
 | `mc_notify` | 在游戏聊天框里给玩家显示一行提示（只有玩家本人看得到） |
+| `mc_put_blueprint` | 把 AI 生成的蓝图文件（`.nbt`、`.litematic` 等）交给游戏，见[蓝图](#蓝图) |
+| `mc_blueprint` | 蓝图列表、要多少材料和工期、找建造地点、建造进度 |
 | `mc_focus_start` / `mc_focus_end` | 进入 / 退出专注模式 |
 | `mc_tell_user` | 专注模式里给用户发消息 |
 
@@ -153,6 +155,21 @@ openssl x509 -in cert.pem -noout -fingerprint -sha256
   - 唤醒轮数（默认 100）、时间、Cogito 花费到了配置的上限时暂停。
   - 暂停时插件会在聊天里告诉用户，AI 也会收到说明，接下来按普通模式回复。`/mc focus resume` 继续，`/mc focus off` 结束。
 - **指标隔离**：花费、轮数这些数字不告诉 AI，用户可用 `/mc focus` 查看。
+
+## 蓝图
+
+一座宫殿这样的建筑没法用一句目标说清楚。这时 AI 可以自己生成一份蓝图文件交给游戏，再下目标让游戏里的 AI 照着建：
+
+1. AI 用建筑蓝图 skill（比如一个导出 `.nbt`/`.litematic` 的大型建筑生成器）在自己的工作环境里生成蓝图，按 `mc_status` 里的 `minecraft` 版本选方块名。优先用 `.nbt`；`.litematic` 的格式版本要和游戏对得上（MC 1.20.5 以后是第 7 版）。
+2. `mc_put_blueprint` 把文件交给游戏。插件读文件、编码，文件内容不经过模型。游戏会先完整检查一遍，游戏里没有的方块会列在 `unknown_blocks` 里。
+3. `mc_blueprint` 的 `info` 看材料和工期，`site` 找一块平地，然后用 `mc_set_goal` 下达“按蓝图某某建在 x y z”。大建筑拆成几份蓝图，共用一个原点，分几个目标建。
+
+**AstrBot 这边要能运行代码**，skill 才能生成文件：在 AstrBot 的配置里把“运行环境”（`computer_use_runtime`）设成“第三方沙箱环境”（推荐，代码跑在沙箱里）或“本机环境”，并把 skill 装进 AstrBot。插件取文件的规则：
+
+- 沙箱运行时：从这个会话的沙箱里下载那个文件。
+- 其他情况：只读这个会话工作区（`data/workspaces/...`）里的文件，以及配置“蓝图文件夹”里列出的本机文件夹。AI 给的其他路径一律拒绝，所以它没法把电脑上随便哪个文件发出去。
+
+游戏这边要开着 Cogito 链路设置里的“允许传入蓝图”（默认开），Cogito 版本也要支持蓝图。单个文件最多 3,000,000 字节。
 
 ## 唤醒消息
 
@@ -181,6 +198,7 @@ openssl x509 -in cert.pem -noout -fingerprint -sha256
 | 只记下、不唤醒的事件 | 目标开始、控制权、进出世界、每一步结束、聊天、拦下危险操作 | 附在下一次唤醒的消息后面，每个会话最多记 12 条 |
 | 合并间隔（秒） | 3 | |
 | 把游戏状态告诉 AI | 开 | |
+| 蓝图文件夹 | 空 | 不用沙箱时，`mc_put_blueprint` 除了会话工作区还能读的本机文件夹 |
 | 专注模式下唤醒 AI 的事件 | 目标结束、死亡、拦下危险操作 | 控制权变化由插件自己处理 |
 | 专注模式最多唤醒轮数 | 100 | 0 表示不限 |
 | 专注模式最长时间（小时） | 0（不限） | |
@@ -215,6 +233,8 @@ openssl x509 -in cert.pem -noout -fingerprint -sha256
 | `403 instance ... is not allowed` | 实例不在“允许连接的游戏实例”里 |
 | 插件启动时 `cannot listen on` | 端口被占用，换一个端口 |
 | 游戏连上了，AI 没反应 | 会话在白名单里吗？用 `/mc status` 看这个会话是否接着游戏 |
+| `mc_put_blueprint` 报 `not_allowed` | 游戏里关了“允许传入蓝图”，或者 Cogito 版本太旧 |
+| `mc_put_blueprint` 报 `outside_workspace` | 文件不在会话工作区里；放进工作区，或者把它的文件夹加进“蓝图文件夹” |
 | 唤醒日志 `could not wake` | 会话所在的平台没加载完或不支持主动消息；插件会每 30 秒重试 |
 
 ## 相关项目与许可
