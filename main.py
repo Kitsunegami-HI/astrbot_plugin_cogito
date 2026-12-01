@@ -256,7 +256,6 @@ class CogitoPlugin(Star):
             on_ready=self._on_ready,
             on_closed=self._on_closed,
             version=VERSION,
-            log=logger,
         )
         for attempt in range(5):  # on a reload the previous copy may still be releasing the port
             try:

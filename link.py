@@ -13,7 +13,6 @@ import asyncio
 import contextlib
 import hmac
 import json
-import logging
 import re
 import sqlite3
 import ssl
@@ -23,6 +22,8 @@ from typing import Any
 
 from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
+
+from astrbot.api import logger
 
 SUBPROTOCOL = "cogito.v1"
 MCP_VERSION = "2025-06-18"
@@ -488,13 +489,12 @@ class Hub:
         on_ready: Callable[[Conn], None],
         on_closed: Callable[[Conn], None],
         version: str = "0",
-        log: logging.Logger | None = None,
     ):
         self.store, self.token = store, token.encode()
         self.host, self.port, self.path, self.tls, self.allow = host, port, path, tls, allow
         self.dispatch, self.on_ready, self.on_closed = dispatch, on_ready, on_closed
         self.version = version
-        self.log = log or logging.getLogger(__name__)
+        self.log = logger
         self.conns: dict[str, Conn] = {}
         self.server: Server | None = None
 
