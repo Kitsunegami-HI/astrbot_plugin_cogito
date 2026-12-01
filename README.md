@@ -20,7 +20,7 @@
 
 ## 理念与架构
 
-[Cogito](https://github.com/Kitsunegami-HI/Cogito) 是一个在真实 Minecraft 客户端中玩游戏的 AI 玩家，拥有视觉感知、分层规划、技能系统与无需模型的反应层；名字取自笛卡尔的「我思，故我在」（*Cogito, ergo sum*），与编程法术模组 [Logos](https://github.com/MagicFoxDemon/MinecraftLogosMod) 成对——Logos 是写成法术的言语，Cogito 是会思考、会动手的具身。如今，它化为「我思，故我游」（*Ergo Ludo*）：让对话里的心智真正步入方块世界。
+[Cogito](https://github.com/Kitsunegami-HI/Cogito) 是一个在真实 Minecraft 客户端中玩游戏的 AI 玩家，拥有视觉感知、分层规划、技能系统与无需模型的反应层；名字取自笛卡尔的「我思，故我在」（*Cogito, ergo sum*）。如今，它化为「我思，故我游」：让对话里的心智真正步入方块世界。
 
 `astrbot_plugin_cogito` 在对话世界与方块世界之间架起双向神经链路：让栖息在 AstrBot 会话中的心智（人格、记忆与持续对话）获得进入游戏世界的眼睛与双手。你可以随时在聊天里让它去游戏里做事，游戏世界里的变故也会穿越链路，主动唤醒会话中的它。
 
