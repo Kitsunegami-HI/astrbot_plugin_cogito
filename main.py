@@ -36,7 +36,7 @@ from astrbot.core.star.filter.command import GreedyStr
 from .link import ANY_INSTANCE, CallFailed, Conn, Hub, Store, dig, payload
 
 PLUGIN = "astrbot_plugin_cogito"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 TOOL_NAMES = (
     "mc_connect",
     "mc_disconnect",
