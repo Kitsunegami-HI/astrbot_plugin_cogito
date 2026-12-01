@@ -11,7 +11,7 @@
 ![AstrBot](https://img.shields.io/badge/AstrBot-4.29.4-6366F1?style=flat-square)
 [![Cogito](https://img.shields.io/badge/Cogito-%3E%3D0.3.0-10B981?style=flat-square)](https://github.com/Kitsunegami-HI/Cogito/releases)
 ![Protocol](https://img.shields.io/badge/Protocol-Link%20v1-0EA5E9?style=flat-square)
-![Version](https://img.shields.io/badge/Version-0.1.2-475569?style=flat-square)
+![Version](https://img.shields.io/badge/Version-0.2.0-475569?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)
 
 [理念与架构](#理念与架构) · [运行要求](#运行要求) · [快速开始](#快速开始) · [对话与指令](#对话与指令) · [专注模式](#专注模式) · [配置参考](#配置参考) · [安全与排错](#安全与边界)
