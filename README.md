@@ -1,5 +1,7 @@
 <div align="center">
 
+![Cogito · 我思故游](assets/banner.png)
+
 # Cogito
 
 <p><em>Ergo Ludo — 我思，故我游。</em></p>
